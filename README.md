@@ -119,6 +119,13 @@ The risk of what you hold today:
 Market risk needs daily prices (Data ▾ Price history) and the S&P 500 (vs Indexes). Positions without them are listed
 and left out.
 
+## Refresh prices on What-if
+
+**↻ Refresh prices** at the top of What-if runs the same refresh as the automatic daily one: the latest closes,
+exchange rates, Research prices, then the watch-list check. It shows the close the prices are up to and when they were
+last refreshed. The page then reloads its numbers; Break-even calculator cards loaded from your positions take the new
+price (cards you typed yourself keep your price).
+
 ## Break-even calculator (What-if → Break-even calculator, or 🧮 on Positions)
 
 Type any stock, held or not, and the shares and prices you bought at (fees optional), or load one of your positions.

@@ -2,7 +2,9 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Fragment, Suspense, useEffect, useState } from "react";
+import { Fragment, Suspense, useCallback, useEffect, useState } from "react";
+
+import { RefreshPricesButton } from "@/components/AutoRefreshCard";
 
 import { ErrorBox, Loading, Note, Pct, Section, Stat, Usd, btn, btnPrimary, input } from "@/components/ui";
 import { ApiError, apiFetch, jsonInit, type WIOverview, type WIRebalResp, type WISellResp, useApi } from "@/lib/api";
@@ -190,20 +192,28 @@ function WhatIf() {
   useEffect(() => setTabState(fromUrl()), [params]); // eslint-disable-line react-hooks/exhaustive-deps
   const setTab = (t: Tab) => { setTabState(t); router.replace(`/whatif?tab=${t}`, { scroll: false }); };
   const own = OWN_DATA.includes(tab);
+  const [round, setRound] = useState(0); // bumps after a price refresh: every tab reloads its numbers
+  const reload = q.reload;
+  const refreshed = useCallback(() => { reload(); setRound((n) => n + 1); }, [reload]);
   if (q.error && !own) return <ErrorBox error={q.error} onRetry={q.reload} />;
   if (!q.data && !own) return <Loading />;
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-semibold">What-if</h1>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h1 className="text-xl font-semibold">What-if</h1>
+        <RefreshPricesButton onDone={refreshed} />
+      </div>
       {!own && q.data && <Note tone="slate">Simulations only: nothing is sold, bought or saved. FIFO (oldest purchases first), before tax, at each position&apos;s latest price
         ({q.data.as_of}). You can also just <Link className="underline" href="/ask">ask</Link> in words.</Note>}
       <div role="tablist" className="inline-flex max-w-full flex-wrap overflow-hidden rounded border border-slate-300 text-sm dark:border-slate-700">
         {TABS.map(([k, label]) => <button key={k} role="tab" aria-selected={tab === k} onClick={() => setTab(k)}
           className={`px-3 py-1 ${tab === k ? "bg-slate-900 text-white dark:bg-slate-100 dark:text-slate-900" : ""}`}>{label}</button>)}
       </div>
-      {tab === "breakeven" ? <BreakevenTab pool={params.get("pool")} />
-        : tab === "watch" ? <WatchlistTab onOpenTrade={(k) => router.push(`/journal?key=${encodeURIComponent(k)}`)} />
-        : !q.data ? null : tab === "sell" ? <SellTab o={q.data} /> : tab === "rebalance" ? <RebalanceTab o={q.data} /> : <AverageDownTab o={q.data} />}
+      <Fragment key={round}>
+        {tab === "breakeven" ? <BreakevenTab pool={params.get("pool")} refreshed={round} />
+          : tab === "watch" ? <WatchlistTab onOpenTrade={(k) => router.push(`/journal?key=${encodeURIComponent(k)}`)} />
+          : !q.data ? null : tab === "sell" ? <SellTab o={q.data} /> : tab === "rebalance" ? <RebalanceTab o={q.data} /> : <AverageDownTab o={q.data} />}
+      </Fragment>
     </div>
   );
 }

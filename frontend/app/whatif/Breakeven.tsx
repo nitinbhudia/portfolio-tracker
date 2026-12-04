@@ -203,7 +203,7 @@ function CalcCard({ c, onChange, onRemove, onCopy }: { c: Calc; onChange: (c: Ca
   );
 }
 
-export default function BreakevenTab({ pool }: { pool?: string | null }) {
+export default function BreakevenTab({ pool, refreshed = 0 }: { pool?: string | null; refreshed?: number }) {
   const [calcs, setCalcs] = useState<Calc[] | null>(null);
   const [err, setErr] = useState<ApiError | null>(null);
   const [saved, setSaved] = useState<"saved" | "saving" | null>(null);
@@ -245,6 +245,21 @@ export default function BreakevenTab({ pool }: { pool?: string | null }) {
     const existing = calcs.find((x) => x.pool === pool);
     if (!existing) save(fromPosition(pool, calcs));
   }, [pool, calcs, positions, fromPosition, save]);
+
+  const synced = useRef(false);
+  useEffect(() => {  // after "Refresh prices": cards loaded from your positions take the new latest price
+    if (!refreshed || synced.current || !calcs || !positions) return;
+    synced.current = true;
+    let changed = false;
+    const next = calcs.map((c) => {
+      const p = c.pool ? positions.positions.find((x) => x.pool === c.pool) : null;
+      const price = p?.price != null ? Math.round(p.price * (p.pence ? 0.01 : 1) * 1e6) / 1e6 : null;
+      if (price == null || price === c.price) return c;
+      changed = true;
+      return { ...c, price };
+    });
+    if (changed) save(next);
+  }, [refreshed, calcs, positions, save]);
 
   const held = useMemo(() => (positions?.positions ?? []).filter((p) => p.shares > 0), [positions]);
   if (err && !calcs) return <ErrorBox error={err} />;
